@@ -1,0 +1,46 @@
+import { useRef, useState, useEffect } from "react"
+import * as cocoSsd from "@tensorflow-models/coco-ssd"
+import "@tensorflow/tfjs"
+
+export default function App() {
+  const imgRef = useRef(null)
+  const [model, setModel] = useState(null)
+  const [result, setResult] = useState("")
+
+  // load model once
+  useEffect(() => {
+    cocoSsd.load().then(setModel)
+  }, [])
+
+  const handleUpload = (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+
+    imgRef.current.src = URL.createObjectURL(file)
+  }
+
+  const detect = async () => {
+    if (!model) return
+    const predictions = await model.detect(imgRef.current)
+
+    if (predictions.length === 0) {
+      setResult("No objects detected")
+    } else {
+      const p = predictions[0]
+      setResult(`${p.class} — ${(p.score * 100).toFixed(1)}%`)
+    }
+  }
+
+  return (
+    <div>
+      <h3>Object Detection using CocoSSD</h3>
+      <input type="file" accept="image/*" onChange={handleUpload} />
+
+      <br /><br />
+
+      <img ref={imgRef} width="300" onLoad={detect} />
+
+      <p>{result}</p>
+    </div>
+  )
+}
